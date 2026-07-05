@@ -1,0 +1,16 @@
+# Test profile: H2 in PostgreSQL compatibility mode, schema created by the
+# same Flyway migrations used in production. No Docker, Kafka or external
+# services are ever required by the test suite.
+#
+# NON_KEYWORDS=DAY is needed because usage_daily has a column named "day",
+# which H2 treats as a reserved word (PostgreSQL does not).
+spring:
+  datasource:
+    url: jdbc:h2:mem:billing;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;NON_KEYWORDS=DAY;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none

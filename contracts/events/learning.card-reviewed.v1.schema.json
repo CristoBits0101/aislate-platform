@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aislate.dev/contracts/events/learning.card-reviewed.v1.schema.json",
+  "title": "LearningCardReviewedV1Payload",
+  "type": "object",
+  "required": ["userId", "deckId", "cardId", "quality", "nextDueAt", "reviewedAt"],
+  "properties": {
+    "userId": { "type": "string", "format": "uuid" },
+    "deckId": { "type": "string", "format": "uuid" },
+    "cardId": { "type": "string", "format": "uuid" },
+    "quality": { "type": "integer", "minimum": 0, "maximum": 5 },
+    "nextDueAt": { "type": "string", "format": "date-time" },
+    "reviewedAt": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}

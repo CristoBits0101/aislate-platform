@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aislate.dev/contracts/events/llm.tokens-consumed.v1.schema.json",
+  "title": "LlmTokensConsumedV1Payload",
+  "type": "object",
+  "required": ["userId", "conversationId", "model", "provider", "inputTokens", "outputTokens", "consumedAt"],
+  "properties": {
+    "userId": { "type": "string", "format": "uuid" },
+    "conversationId": { "type": "string", "format": "uuid" },
+    "model": { "type": "string", "minLength": 1 },
+    "provider": { "type": "string", "minLength": 1 },
+    "inputTokens": { "type": "integer", "minimum": 0 },
+    "outputTokens": { "type": "integer", "minimum": 0 },
+    "consumedAt": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,158 @@
+name: aislate-platform
+
+# Infrastructure: docker compose up -d
+# Full stack:     docker compose --profile services up -d --build
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: aislate-postgres
+    environment:
+      POSTGRES_USER: aislate
+      POSTGRES_PASSWORD: aislate
+      POSTGRES_DB: aislate
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./scripts/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aislate"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: aislate-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: aislate-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:19092,CONTROLLER://0.0.0.0:9093,EXTERNAL://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:19092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:19092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # ---------------- application services (profile: services) ----------------
+
+  identity-service:
+    build: ./services/identity-service
+    profiles: ["services"]
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/identity_db
+      SPRING_DATASOURCE_USERNAME: aislate
+      SPRING_DATASOURCE_PASSWORD: aislate
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  billing-service:
+    build: ./services/billing-service
+    profiles: ["services"]
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/billing_db
+      SPRING_DATASOURCE_USERNAME: aislate
+      SPRING_DATASOURCE_PASSWORD: aislate
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  learning-service:
+    build: ./services/learning-service
+    profiles: ["services"]
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/learning_db
+      SPRING_DATASOURCE_USERNAME: aislate
+      SPRING_DATASOURCE_PASSWORD: aislate
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  content-service:
+    build: ./services/content-service
+    profiles: ["services"]
+    ports:
+      - "8084:8084"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/content_db
+      SPRING_DATASOURCE_USERNAME: aislate
+      SPRING_DATASOURCE_PASSWORD: aislate
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  ai-orchestrator:
+    build: ./services/ai-orchestrator
+    profiles: ["services"]
+    ports:
+      - "8000:8000"
+    environment:
+      ORCHESTRATOR_LLM_PROVIDER: echo
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  retrieval-service:
+    build: ./services/retrieval-service
+    profiles: ["services"]
+    ports:
+      - "8001:8001"
+
+  gateway:
+    build: ./gateway
+    profiles: ["services"]
+    ports:
+      - "8080:8080"
+    environment:
+      IDENTITY_URI: http://identity-service:8081
+      BILLING_URI: http://billing-service:8082
+      AI_URI: http://ai-orchestrator:8000
+      RETRIEVAL_URI: http://retrieval-service:8001
+      SPRING_DATA_REDIS_HOST: redis
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres-data:

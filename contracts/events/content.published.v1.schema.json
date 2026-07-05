@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aislate.dev/contracts/events/content.published.v1.schema.json",
+  "title": "ContentPublishedV1Payload",
+  "type": "object",
+  "required": ["userId", "contentId", "contentType", "publishedAt"],
+  "properties": {
+    "userId": { "type": "string", "format": "uuid" },
+    "contentId": { "type": "string", "format": "uuid" },
+    "contentType": { "type": "string", "enum": ["TEMPLATE", "PUBLICATION", "SOCIAL_POST"] },
+    "publishedAt": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aislate.dev/contracts/events/user.deleted.v1.schema.json",
+  "title": "UserDeletedV1Payload",
+  "type": "object",
+  "required": ["userId", "requestedAt", "reason"],
+  "properties": {
+    "userId": { "type": "string", "format": "uuid" },
+    "requestedAt": { "type": "string", "format": "date-time" },
+    "reason": { "type": "string", "enum": ["USER_REQUEST", "GDPR_ERASURE", "ADMIN_ACTION"] }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aislate.dev/contracts/events/user.registered.v1.schema.json",
+  "title": "UserRegisteredV1Payload",
+  "type": "object",
+  "required": ["userId", "email", "registeredAt"],
+  "properties": {
+    "userId": { "type": "string", "format": "uuid" },
+    "email": { "type": "string", "format": "email" },
+    "registeredAt": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}

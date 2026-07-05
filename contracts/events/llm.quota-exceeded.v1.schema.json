@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aislate.dev/contracts/events/llm.quota-exceeded.v1.schema.json",
+  "title": "LlmQuotaExceededV1Payload",
+  "type": "object",
+  "required": ["userId", "quotaType", "limit", "consumed", "windowEndsAt"],
+  "properties": {
+    "userId": { "type": "string", "format": "uuid" },
+    "quotaType": { "type": "string", "enum": ["MONTHLY_TOKENS", "DAILY_REQUESTS"] },
+    "limit": { "type": "integer", "minimum": 0 },
+    "consumed": { "type": "integer", "minimum": 0 },
+    "windowEndsAt": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}
